@@ -1,0 +1,16 @@
+aluminum
+brass
+cardboard
+copper
+e_waste
+glass_clear
+glass_colored
+iron
+organic_food
+paper_newspaper
+paper_office
+plastic_bag
+plastic_hdpe
+plastic_pet
+steel
+trash_other

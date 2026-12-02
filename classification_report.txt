@@ -1,0 +1,25 @@
+Test Loss: 0.3493
+Test Accuracy: 88.87%
+
+                 precision    recall  f1-score   support
+
+       aluminum     0.8411    0.7937    0.8167       160
+          brass     0.8390    0.7071    0.7674       140
+      cardboard     0.9620    0.9500    0.9560       160
+         copper     0.7544    0.8776    0.8113       147
+        e_waste     0.9444    0.9563    0.9503       160
+    glass_clear     0.9200    0.8625    0.8903       160
+  glass_colored     0.8854    0.8688    0.8770       160
+           iron     1.0000    0.9825    0.9912        57
+   organic_food     0.9006    0.9625    0.9305       160
+paper_newspaper     0.9091    0.9375    0.9231       160
+   paper_office     0.8683    0.9062    0.8869       160
+    plastic_bag     0.9560    0.9500    0.9530       160
+   plastic_hdpe     0.9478    0.9478    0.9478       134
+    plastic_pet     0.8333    0.8750    0.8537       160
+          steel     0.8070    0.8625    0.8338       160
+    trash_other     0.9429    0.8250    0.8800       160
+
+       accuracy                         0.8887      2398
+      macro avg     0.8944    0.8916    0.8918      2398
+   weighted avg     0.8906    0.8887    0.8884      2398

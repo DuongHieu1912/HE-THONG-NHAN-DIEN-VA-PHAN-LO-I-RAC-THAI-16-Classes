@@ -1,0 +1,29 @@
+# Môi trường ảo Python
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+
+# IDE & Hệ thống
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Biến môi trường & Lịch sử cục bộ
+.env
+history_data.json
+
+# Dữ liệu tạm khi chạy ứng dụng
+uploads/
+static/audio/
+
+# Tập dữ liệu ảnh lớn (không đẩy lên GitHub)
+raw_data/
+train/
+test/
+train_old_backup/
+test_old_backup/
+
+# File model dự phòng (giữ lại trash_classifier_mobilenetv2.h5 chính vì < 30MB, bỏ file backup)
+trash_classifier_mobilenetv2_backup.h5

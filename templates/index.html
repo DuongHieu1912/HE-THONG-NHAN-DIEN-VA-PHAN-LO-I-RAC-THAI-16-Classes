@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI WASTE CLASSIFICATION - Hệ thống phân loại rác thông minh</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <!-- Thư viện Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-layout">
+        
+        <!-- ============================================================
+             SIDEBAR CỘT TRÁI: 4 CHỨC NĂNG BỔ TRỢ THEO YÊU CẦU
+             ============================================================ -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <span class="brand-icon">♻️</span>
+                <div class="brand-text">
+                    <h2>AI WASTE</h2>
+                    <small>Hệ sinh thái thông minh</small>
+                </div>
+            </div>
+
+            <div class="sidebar-section-title">CHỨC NĂNG QUẢN LÝ</div>
+            <nav class="sidebar-nav">
+                <!-- Chức năng 3: Thư viện rác -->
+                <button class="nav-item" onclick="switchSideView('library-view', this)">
+                    <span class="nav-icon">📖</span>
+                    <div class="nav-info">
+                        <span class="nav-title">Thư viện rác</span>
+                        <span class="nav-desc">16 loại rác & hướng dẫn</span>
+                    </div>
+                </button>
+
+                <!-- Chức năng 4: Lịch sử -->
+                <button class="nav-item" onclick="switchSideView('history-view', this)">
+                    <span class="nav-icon">🕒</span>
+                    <div class="nav-info">
+                        <span class="nav-title">Lịch sử</span>
+                        <span class="nav-desc">Tìm kiếm và lọc</span>
+                    </div>
+                </button>
+
+                <!-- Chức năng 5: Thống kê -->
+                <button class="nav-item" onclick="switchSideView('stats-view', this)">
+                    <span class="nav-icon">📊</span>
+                    <div class="nav-info">
+                        <span class="nav-title">Thống kê</span>
+                        <span class="nav-desc">Biểu đồ và báo cáo</span>
+                    </div>
+                </button>
+
+                <!-- Chức năng 6: Tác động môi trường -->
+                <button class="nav-item" onclick="switchSideView('eco-view', this)">
+                    <span class="nav-icon">🌱</span>
+                    <div class="nav-info">
+                        <span class="nav-title">Tác động môi trường</span>
+                        <span class="nav-desc">Thống kê chỉ số xanh</span>
+                    </div>
+                </button>
+            </nav>
+
+            <!-- KHOẢNG CÁCH TÁCH BIỆT DÀNH CHO GEMINI AI Ở CUỐI SIDEBAR -->
+            <div class="sidebar-spacer"></div>
+
+            <div class="sidebar-section-title">✨ TRỢ LÝ THÔNG MINH</div>
+            <div class="sidebar-special">
+                <button class="nav-item nav-gemini" onclick="switchSideView('gemini-view', this)">
+                    <span class="nav-icon gemini-sparkle">✨</span>
+                    <div class="nav-info">
+                        <span class="nav-title">Hỏi đáp Gemini AI</span>
+                        <span class="nav-desc">Trợ lý tái chế & môi trường</span>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Tóm tắt nhanh Eco Counter dưới Sidebar -->
+            <div class="sidebar-eco-card">
+                <div class="eco-badge">🌍 ĐÓNG GÓP XANH</div>
+                <div class="eco-value"><span id="sidebar-co2">0.00</span> kg CO₂</div>
+                <div class="eco-sub">đã chung tay cắt giảm</div>
+            </div>
+        </aside>
+
+        <!-- ============================================================
+             KHU VỰC CHÍNH BÊN PHẢI: GIỮ NGUYÊN 2 CHỨC NĂNG LÕI
+             ============================================================ -->
+        <main class="main-panel">
+            <header class="main-header">
+                <div class="header-titles">
+                    <h1>♻️ AI WASTE CLASSIFICATION</h1>
+                    <p class="subtitle">Nhận diện <strong>16 loại rác thải chuyên sâu</strong> &bull; Ngưỡng tin cậy: <strong>{{ threshold | int }}%</strong></p>
+                </div>
+            </header>
+
+            <!-- KHỐI 2 CHỨC NĂNG LÕI (GIỮ NGUYÊN VỊ TRÍ) -->
+            <div class="core-classifier-box">
+                <div class="tabs">
+                    <button class="tab-button active" onclick="showCoreTab(this, 'upload-tab')">☁️ Nhận diện hình ảnh (Tải ảnh)</button>
+                    <button class="tab-button" onclick="showCoreTab(this, 'camera-tab')">📷 Camera AI (Trực tiếp)</button>
+                </div>
+
+                <!-- CHỨC NĂNG LÕI 1: TẢI ẢNH LÊN (HỖ TRỢ DRAG & DROP + LASER) -->
+                <div id="upload-tab" class="tab-content active">
+                    <div class="drop-zone" id="drop-zone">
+                        <input type="file" name="file" id="imageUpload" accept="image/*" style="display: none;">
+                        <div class="drop-zone-content">
+                            <div class="drop-icon">☁️</div>
+                            <div class="drop-title">Kéo & thả ảnh rác thải vào đây</div>
+                            <div class="drop-sub">hoặc <span class="drop-browse">duyệt tìm ảnh trên máy</span></div>
+                            <div class="drop-formats">Hỗ trợ định dạng: JPG, PNG, WEBP, JPEG</div>
+                        </div>
+                    </div>
+
+                    <div class="image-preview-container scan-wrapper" id="uploadPreviewContainer" style="display: none;">
+                        <img id="imagePreview" src="#" alt="Xem trước ảnh">
+                        <div class="laser-scanner" id="upload-laser" style="display: none;"></div>
+                    </div>
+
+                    <div id="upload-result-wrapper" class="result-wrapper" style="display: none;">
+                        <h3>Kết quả phân loại:</h3>
+                        <div id="upload-prediction-result"></div>
+                    </div>
+                    <div id="upload-spinner" class="spinner" style="display: none;"></div>
+                </div>
+
+                <!-- CHỨC NĂNG LÕI 2: CAMERA AI TRỰC TIẾP (KÈM AUTO-SCAN & LASER) -->
+                <div id="camera-tab" class="tab-content">
+                    <div class="camera-controls">
+                        <button id="start-cam" class="button-cam-start">Bật Camera</button>
+                        <button id="stop-cam" class="button-cam-stop" style="display:none;">Tắt Camera</button>
+                        <button id="toggle-autoscan" class="button-autoscan" style="display:none;">🔄 Bật Tự Động Quét (Auto-Scan)</button>
+                    </div>
+
+                    <div class="video-container scan-wrapper" id="video-wrapper" style="display:none;">
+                        <video id="webcam-feed" autoplay playsinline></video>
+                        <canvas id="canvas" style="display:none;"></canvas>
+                        <div class="laser-scanner" id="camera-laser" style="display: none;"></div>
+                        <div class="autoscan-badge" id="autoscan-indicator" style="display:none;">
+                            <span class="blinking-dot"></span> ĐANG TỰ ĐỘNG QUÉT LIÊN TỤC (MỖI 3S)
+                        </div>
+                    </div>
+
+                    <button id="capture-cam" class="button-capture" style="display:none; margin-top: 15px;">
+                        <span id="capture-text">📸 Chụp và Phân loại (3s)</span>
+                    </button>
+
+                    <div id="camera-result-wrapper" class="result-wrapper" style="display: none;">
+                        <h3>Kết quả phân loại (Camera):</h3>
+                        <div class="image-preview-container" id="capture-preview-container">
+                            <img id="capturePreview" src="#" alt="Ảnh đã chụp">
+                        </div>
+                        <div id="camera-prediction-result"></div>
+                        <div id="loading-spinner" class="spinner" style="display: none;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================
+                 KHU VỰC HIỂN THỊ NỘI DUNG CỦA 4 CHỨC NĂNG SIDEBAR
+                 ============================================================ -->
+            <div class="sidebar-content-display">
+
+                <!-- 1. VIEW: THƯ VIỆN 16 LOẠI RÁC (CHỨC NĂNG 3) -->
+                <section id="library-view" class="side-view-panel">
+                    <div class="view-header">
+                        <h3>📖 Thư Viện 16 Loại Rác Thải AI & Hướng Dẫn Tái Chế</h3>
+                        <p class="text-muted">Tra cứu quy chuẩn phân loại và cẩm nang xử lý rác thân thiện môi trường</p>
+                    </div>
+                    <div class="waste-grid" id="waste-grid-container">
+                        <!-- Đổ dữ liệu động từ API -->
+                    </div>
+                </section>
+
+                <!-- 2. VIEW: LỊCH SỬ QUÉT & LỌC (CHỨC NĂNG 4) -->
+                <section id="history-view" class="side-view-panel">
+                    <div class="view-header flex-between">
+                        <div>
+                            <h3>🕒 Lịch Sử Phân Loại</h3>
+                            <p class="text-muted">Xem lại các lần quét, tìm kiếm và lọc dữ liệu</p>
+                        </div>
+                        <div class="view-actions">
+                            <a href="/export_csv" class="btn-action btn-export">📥 Xuất Báo Cáo (CSV)</a>
+                            <button onclick="clearScanHistory()" class="btn-action btn-clear">🗑️ Xóa Lịch Sử</button>
+                        </div>
+                    </div>
+
+                    <!-- Thanh tìm kiếm & lọc -->
+                    <div class="filter-bar">
+                        <input type="text" id="history-search" placeholder="🔍 Tìm kiếm theo tên rác hoặc nhóm..." onkeyup="filterHistory()">
+                        <select id="history-filter-group" onchange="filterHistory()">
+                            <option value="ALL">Tất cả các nhóm rác</option>
+                            <option value="Kim loại">Kim loại</option>
+                            <option value="Nhựa">Nhựa</option>
+                            <option value="Giấy & Bìa">Giấy & Bìa</option>
+                            <option value="Thủy tinh">Thủy tinh</option>
+                            <option value="Hữu cơ">Hữu cơ</option>
+                            <option value="Rác điện tử">Rác điện tử</option>
+                            <option value="Rác khác">Rác khác</option>
+                        </select>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="history-table">
+                            <thead>
+                                <tr>
+                                    <th>Ảnh</th>
+                                    <th>Thời gian</th>
+                                    <th>Loại nhận diện</th>
+                                    <th>Nhóm rác</th>
+                                    <th>Độ tin cậy</th>
+                                    <th>Nguồn</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-tbody">
+                                <!-- Dữ liệu bảng -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- 3. VIEW: THỐNG KÊ BIỂU ĐỒ (CHỨC NĂNG 5) -->
+                <section id="stats-view" class="side-view-panel">
+                    <div class="view-header">
+                        <h3>📊 Thống Kê & Phân Tích Dữ Liệu</h3>
+                        <p class="text-muted">Biểu đồ tỷ lệ phân loại rác theo thời gian thực</p>
+                    </div>
+
+                    <div class="stats-cards">
+                        <div class="stat-card">
+                            <div class="stat-num" id="total-scans">0</div>
+                            <div class="stat-title">Tổng số lượt quét</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-num" id="top-group">-</div>
+                            <div class="stat-title">Nhóm chiếm nhiều nhất</div>
+                        </div>
+                    </div>
+
+                    <div class="chart-wrapper">
+                        <h4>Tỷ lệ các nhóm rác đã nhận diện</h4>
+                        <div class="chart-container">
+                            <canvas id="wasteChart"></canvas>
+                        </div>
+                        <p id="no-data-msg" style="display:none; color:#888; margin-top:15px; text-align:center;">Chưa có dữ liệu phân loại. Hãy quét vài mẫu rác để xem biểu đồ!</p>
+                    </div>
+                </section>
+
+                <!-- 4. VIEW: TÁC ĐỘNG MÔI TRƯỜNG (CHỨC NĂNG 6) -->
+                <section id="eco-view" class="side-view-panel">
+                    <div class="view-header">
+                        <h3>🌱 Đánh Giá Tác Động Môi Trường</h3>
+                        <p class="text-muted">Chỉ số quy đổi lợi ích môi trường từ những món đồ bạn đã phân loại</p>
+                    </div>
+
+                    <div class="eco-metrics-grid">
+                        <div class="eco-card eco-card-green">
+                            <div class="eco-card-icon">🍃</div>
+                            <div class="eco-card-num" id="eco-co2-val">0.00 kg</div>
+                            <div class="eco-card-title">Khí thải CO₂ giảm được</div>
+                            <small class="eco-card-note">Tương đương không xả khí thải gây hiệu ứng nhà kính</small>
+                        </div>
+
+                        <div class="eco-card eco-card-orange">
+                            <div class="eco-card-icon">💡</div>
+                            <div class="eco-card-num" id="eco-bulb-val">0.0 giờ</div>
+                            <div class="eco-card-title">Năng lượng tiết kiệm</div>
+                            <small class="eco-card-note">Tương đương thắp sáng bóng đèn liên tục</small>
+                        </div>
+
+                        <div class="eco-card eco-card-blue">
+                            <div class="eco-card-icon">🌳</div>
+                            <div class="eco-card-num" id="eco-tree-val">0.0 ngày</div>
+                            <div class="eco-card-title">Cây xanh hấp thụ</div>
+                            <small class="eco-card-note">Tương đương số ngày làm việc của 1 cây xanh trưởng thành</small>
+                        </div>
+                    </div>
+
+                    <div class="eco-guide-box">
+                        <h4>Tại sao phân loại rác tại nguồn lại quan trọng?</h4>
+                        <p>Mỗi lon nhôm, chai nhựa PET hay linh kiện điện tử bạn phân loại đúng giúp tiết kiệm đến <strong>95% năng lượng</strong> sản xuất từ quặng thô, bảo vệ đất và nguồn nước ngầm khỏi kim loại nặng độc hại.</p>
+                    </div>
+                </section>
+
+                <!-- 5. VIEW: TRỢ LÝ HỎI ĐÁP GEMINI AI (MỚI) -->
+                <section id="gemini-view" class="side-view-panel">
+                    <div class="view-header flex-between">
+                        <div>
+                            <h3>✨ Trợ Lý Môi Trường & Tái Chế Gemini AI</h3>
+                            <p class="text-muted">Hỏi đáp mọi thắc mắc về phân loại, tái chế sáng tạo (DIY) và quy chuẩn môi trường</p>
+                        </div>
+                        <div class="gemini-api-config">
+                            <input type="password" id="gemini-api-key" placeholder="Nhập Gemini API Key (tùy chọn nếu đã set ENV)..." title="API Key từ Google AI Studio">
+                        </div>
+                    </div>
+
+                    <!-- Gợi ý câu hỏi nhanh -->
+                    <div class="gemini-quick-prompts">
+                        <span class="prompt-chip" onclick="askGeminiQuick(this)">💡 Chai nhựa PET có đựng được nước nóng không?</span>
+                        <span class="prompt-chip" onclick="askGeminiQuick(this)">🔋 Pin cũ chảy nước xử lý an toàn ra sao?</span>
+                        <span class="prompt-chip" onclick="askGeminiQuick(this)">🥫 Cách tái chế vỏ lon nhôm tại nhà?</span>
+                        <span class="prompt-chip" onclick="askGeminiQuick(this)">🍃 Cách ủ phân compost từ thức ăn thừa không hôi?</span>
+                    </div>
+
+                    <!-- Khung tin nhắn hội thoại -->
+                    <div class="gemini-chat-box" id="gemini-chat-messages">
+                        <div class="chat-bubble chat-ai">
+                            <div class="bubble-avatar">✨</div>
+                            <div class="bubble-content">
+                                <strong>Xin chào! Tôi là Trợ lý Môi trường Gemini.</strong><br>
+                                Bạn có thắc mắc gì về việc phân loại rác, tái chế chất liệu, hay ý tưởng DIY biến rác thành đồ hữu ích không? Hãy hỏi tôi nhé!
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ô nhập tin nhắn -->
+                    <div class="gemini-input-bar">
+                        <input type="text" id="gemini-user-input" placeholder="Nhập câu hỏi về rác thải, mẹo tái chế..." onkeydown="if(event.key==='Enter') sendGeminiMessage()">
+                        <button id="gemini-send-btn" onclick="sendGeminiMessage()">Gửi ✨</button>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- SCRIPT ĐIỀU KHIỂN TOÀN BỘ 6 CHỨC NĂNG -->
+    <script>
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text == null ? '' : String(text);
+            return div.innerHTML;
+        }
+
+        // ============================================================
+        // ĐIỀU HƯỚNG CHỨC NĂNG SIDEBAR
+        // ============================================================
+        function switchSideView(viewId, btnEl) {
+            const allPanels = document.querySelectorAll('.side-view-panel');
+            const targetPanel = document.getElementById(viewId);
+            const isAlreadyActive = targetPanel.classList.contains('active');
+
+            allPanels.forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+
+            if (!isAlreadyActive) {
+                targetPanel.classList.add('active');
+                if (btnEl) btnEl.classList.add('active');
+
+                // Tải dữ liệu tương ứng
+                if (viewId === 'library-view') loadWasteLibrary();
+                if (viewId === 'history-view') loadHistoryData();
+                if (viewId === 'stats-view') loadDashboardStats();
+                if (viewId === 'eco-view') loadEcoImpact();
+
+                // Cuộn nhẹ xuống vùng hiển thị
+                targetPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        // ============================================================
+        // ĐIỀU HƯỚNG 2 CHỨC NĂNG LÕI (TAB TRÊN)
+        // ============================================================
+        function showCoreTab(buttonEl, tabId) {
+            document.querySelectorAll('.core-classifier-box .tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.core-classifier-box .tab-button').forEach(button => button.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            if (buttonEl) buttonEl.classList.add('active');
+            if (tabId === 'upload-tab') {
+                stopCameraStream();
+            }
+        }
+
+        function renderResultCard(result) {
+            const uncertainClass = result.is_uncertain ? 'result-uncertain' : '';
+            const thresholdText = result.threshold ? Math.round(result.threshold) : 55;
+            const uncertainHtml = result.is_uncertain
+                ? `<p class="uncertain-note">⚠️ Độ tin cậy dưới ngưỡng ${thresholdText}%, tạm xếp vào nhóm rác thải khác (xem Top 3 gợi ý bên dưới).</p>`
+                : '';
+
+            let topHtml = '';
+            if (Array.isArray(result.top_predictions) && result.top_predictions.length > 0) {
+                const itemsHtml = result.top_predictions.map((item, idx) => {
+                    const widthPct = Math.max(0, Math.min(100, Number(item.confidence) || 0)).toFixed(2);
+                    return `
+                        <div class="top-item">
+                            <div class="top-item-header">
+                                <span>${idx + 1}. ${escapeHtml(item.vi_label)} <small>(${escapeHtml(item.label)})</small></span>
+                                <span><strong>${escapeHtml(item.confidence_str)}</strong></span>
+                            </div>
+                            <div class="top-bar-bg">
+                                <div class="top-bar-fill" style="width: ${widthPct}%;"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                topHtml = `
+                    <div class="top-predictions">
+                        <div class="top-predictions-title">Top 3 khả năng dự đoán:</div>
+                        ${itemsHtml}
+                    </div>
+                `;
+            }
+
+            const audioHtml = result.audio_url
+                ? `<div class="audio-player-box"><audio controls src="${escapeHtml(result.audio_url)}"></audio></div>`
+                : '';
+
+            return `
+                <div class="result ${uncertainClass}">
+                    <div class="group-badge">Nhóm: ${escapeHtml(result.group_name)}</div>
+                    <div class="result-main-title">
+                        ${escapeHtml(result.vi_label)}
+                        <span class="label-code">${escapeHtml(result.prediction)}</span>
+                    </div>
+                    <p class="confidence-line">Độ tin cậy cao nhất: <strong>${escapeHtml(result.confidence)}</strong></p>
+                    ${uncertainHtml}
+                    ${topHtml}
+                    ${audioHtml}
+                </div>
+            `;
+        }
+
+        // ============================================================
+        // CHỨC NĂNG LÕI 1: UPLOAD & KÉO THẢ ẢNH
+        // ============================================================
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('imageUpload');
+        const uploadPreviewContainer = document.getElementById('uploadPreviewContainer');
+        const imagePreview = document.getElementById('imagePreview');
+        const uploadResultWrapper = document.getElementById('upload-result-wrapper');
+        const uploadPredictionResult = document.getElementById('upload-prediction-result');
+        const uploadSpinner = document.getElementById('upload-spinner');
+        const uploadLaser = document.getElementById('upload-laser');
+
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, (e) => {
+                e.preventDefault(); e.stopPropagation();
+                dropZone.classList.add('drag-over');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, (e) => {
+                e.preventDefault(); e.stopPropagation();
+                dropZone.classList.remove('drag-over');
+            }, false);
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            const files = e.dataTransfer.files;
+            if (files.length > 0) handleFileUpload(files[0]);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) handleFileUpload(e.target.files[0]);
+        });
+
+        async function handleFileUpload(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('Vui lòng chọn file hình ảnh hợp lệ (JPG, PNG, WEBP,...)');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                imagePreview.src = e.target.result;
+                uploadPreviewContainer.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+
+            uploadLaser.style.display = 'block';
+            uploadSpinner.style.display = 'block';
+            uploadResultWrapper.style.display = 'none';
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/predict_upload_ajax', {
+                    method: 'POST',
+                    body: formData
+                });
+                if (!response.ok) throw new Error(`Lỗi server: ${response.status}`);
+                const result = await response.json();
+
+                uploadResultWrapper.style.display = 'block';
+                uploadPredictionResult.innerHTML = renderResultCard(result);
+
+                if (result.audio_url) {
+                    const audio = new Audio(result.audio_url);
+                    audio.play().catch(e => console.warn("Tự phát âm thanh bị chặn:", e));
+                }
+                refreshQuickEcoBadge();
+            } catch (err) {
+                uploadResultWrapper.style.display = 'block';
+                uploadPredictionResult.innerHTML = `<div class="result result-uncertain"><p>Lỗi phân loại ảnh: ${escapeHtml(err.message)}</p></div>`;
+            } finally {
+                uploadLaser.style.display = 'none';
+                uploadSpinner.style.display = 'none';
+            }
+        }
+
+        // ============================================================
+        // CHỨC NĂNG LÕI 2: CAMERA AI TRỰC TIẾP & AUTO-SCAN
+        // ============================================================
+        const startCamBtn = document.getElementById('start-cam');
+        const stopCamBtn = document.getElementById('stop-cam');
+        const captureCamBtn = document.getElementById('capture-cam');
+        const toggleAutoscanBtn = document.getElementById('toggle-autoscan');
+        const autoscanIndicator = document.getElementById('autoscan-indicator');
+        const videoWrapper = document.getElementById('video-wrapper');
+        const videoElement = document.getElementById('webcam-feed');
+        const canvasElement = document.getElementById('canvas');
+        const capturePreview = document.getElementById('capturePreview');
+        const capturePreviewContainer = document.getElementById('capture-preview-container');
+        const cameraResultWrapper = document.getElementById('camera-result-wrapper');
+        const cameraPredictionResult = document.getElementById('camera-prediction-result');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        const cameraLaser = document.getElementById('camera-laser');
+
+        let stream = null;
+        let autoScanInterval = null;
+        let isAutoScanning = false;
+        let isProcessing = false;
+
+        startCamBtn.addEventListener('click', async () => {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                alert("⚠️ TRÌNH DUYỆT CHẶN CAMERA:\nVui lòng truy cập qua: http://localhost:5000 hoặc http://127.0.0.1:5000");
+                return;
+            }
+
+            try {
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: { ideal: 'environment' } },
+                        audio: false
+                    });
+                } catch (envErr) {
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        video: true,
+                        audio: false
+                    });
+                }
+
+                videoElement.srcObject = stream;
+                videoWrapper.style.display = 'block';
+                cameraLaser.style.display = 'block';
+                startCamBtn.style.display = 'none';
+                stopCamBtn.style.display = 'inline-block';
+                captureCamBtn.style.display = 'inline-block';
+                toggleAutoscanBtn.style.display = 'inline-block';
+                captureCamBtn.disabled = false;
+                document.getElementById('capture-text').textContent = '📸 Chụp và Phân loại';
+            } catch (err) {
+                console.error("Lỗi mở camera: ", err);
+                alert("⚠️ LỖI BẬT CAMERA: " + err.name + " - " + err.message);
+            }
+        });
+
+        function stopCameraStream() {
+            stopAutoScan();
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+                videoWrapper.style.display = 'none';
+                cameraLaser.style.display = 'none';
+                startCamBtn.style.display = 'inline-block';
+                stopCamBtn.style.display = 'none';
+                captureCamBtn.style.display = 'none';
+                toggleAutoscanBtn.style.display = 'none';
+            }
+        }
+        stopCamBtn.addEventListener('click', stopCameraStream);
+
+        captureCamBtn.addEventListener('click', () => {
+            captureCamBtn.disabled = true;
+            loadingSpinner.style.display = 'block';
+            cameraResultWrapper.style.display = 'none';
+            let count = 3;
+            const captureText = document.getElementById('capture-text');
+            captureText.textContent = `Chụp trong... ${count}`;
+            const countdown = setInterval(() => {
+                count--;
+                captureText.textContent = `Chụp trong... ${count}`;
+                if (count === 0) {
+                    clearInterval(countdown);
+                    captureText.textContent = 'Đang phân loại...';
+                    takePictureAndPredict();
+                }
+            }, 1000);
+        });
+
+        toggleAutoscanBtn.addEventListener('click', () => {
+            if (isAutoScanning) stopAutoScan();
+            else startAutoScan();
+        });
+
+        function startAutoScan() {
+            isAutoScanning = true;
+            toggleAutoscanBtn.classList.add('active-autoscan');
+            toggleAutoscanBtn.textContent = '⏹️ Dừng Tự Động Quét';
+            autoscanIndicator.style.display = 'block';
+            captureCamBtn.style.display = 'none';
+            takePictureAndPredict(true);
+            autoScanInterval = setInterval(() => {
+                if (!isProcessing) takePictureAndPredict(true);
+            }, 3000);
+        }
+
+        function stopAutoScan() {
+            isAutoScanning = false;
+            if (autoScanInterval) {
+                clearInterval(autoScanInterval);
+                autoScanInterval = null;
+            }
+            toggleAutoscanBtn.classList.remove('active-autoscan');
+            toggleAutoscanBtn.textContent = '🔄 Bật Tự Động Quét (Auto-Scan)';
+            autoscanIndicator.style.display = 'none';
+            if (stream) captureCamBtn.style.display = 'inline-block';
+        }
+
+        async function takePictureAndPredict(isAuto = false) {
+            if (isProcessing) return;
+            isProcessing = true;
+
+            const context = canvasElement.getContext('2d');
+            canvasElement.width = videoElement.videoWidth;
+            canvasElement.height = videoElement.videoHeight;
+            context.drawImage(videoElement, 0, 0, canvasElement.width, canvasElement.height);
+            const imageDataBase64 = canvasElement.toDataURL('image/jpeg');
+            capturePreview.src = imageDataBase64;
+            capturePreviewContainer.style.display = 'block';
+            cameraResultWrapper.style.display = 'block';
+
+            if (!isAuto) loadingSpinner.style.display = 'block';
+
+            try {
+                const response = await fetch('/predict_cam', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: imageDataBase64 }),
+                });
+                if (!response.ok) throw new Error(`Lỗi server: ${response.status}`);
+
+                const result = await response.json();
+                cameraPredictionResult.innerHTML = renderResultCard(result);
+
+                if (result.audio_url) {
+                    const audio = new Audio(result.audio_url);
+                    audio.play().catch(e => console.warn("Tự phát âm thanh bị chặn:", e));
+                }
+                refreshQuickEcoBadge();
+            } catch (error) {
+                console.error('Lỗi khi dự đoán:', error);
+                cameraPredictionResult.innerHTML = `<div class="result result-uncertain"><p>Lỗi: ${escapeHtml(error.message)}</p></div>`;
+            } finally {
+                loadingSpinner.style.display = 'none';
+                captureCamBtn.disabled = false;
+                document.getElementById('capture-text').textContent = '📸 Chụp và Phân loại';
+                isProcessing = false;
+            }
+        }
+
+        // ============================================================
+        // CHỨC NĂNG 3: THƯ VIỆN 16 LOẠI RÁC (WASTE LIBRARY)
+        // ============================================================
+        let cachedLibrary = null;
+        async function loadWasteLibrary() {
+            const container = document.getElementById('waste-grid-container');
+            if (cachedLibrary) {
+                renderLibraryGrid(cachedLibrary);
+                return;
+            }
+            container.innerHTML = '<div class="spinner"></div>';
+            try {
+                const res = await fetch('/api/waste_library');
+                cachedLibrary = await res.json();
+                renderLibraryGrid(cachedLibrary);
+            } catch (e) {
+                container.innerHTML = `<p style="color:red;">Lỗi tải thư viện rác: ${escapeHtml(e.message)}</p>`;
+            }
+        }
+
+        function renderLibraryGrid(items) {
+            const container = document.getElementById('waste-grid-container');
+            container.innerHTML = items.map(item => `
+                <div class="waste-card">
+                    <div class="waste-card-top">
+                        <span class="waste-icon">${item.icon || '♻️'}</span>
+                        <span class="badge-group">${escapeHtml(item.group)}</span>
+                    </div>
+                    <h4 class="waste-title">${escapeHtml(item.vi)}</h4>
+                    <div class="waste-bin">🪣 ${escapeHtml(item.bin)}</div>
+                    <p class="waste-guide">${escapeHtml(item.guide)}</p>
+                    <div class="waste-co2">🌱 Giảm ~${item.co2_saved_kg} kg CO₂ / món</div>
+                </div>
+            `).join('');
+        }
+
+        // ============================================================
+        // CHỨC NĂNG 4: LỊCH SỬ & TÌM KIẾM / LỌC
+        // ============================================================
+        let fullHistoryList = [];
+        async function loadHistoryData() {
+            try {
+                const res = await fetch('/api/stats');
+                const data = await res.json();
+                fullHistoryList = data.recent || [];
+                renderHistoryTable(fullHistoryList);
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function filterHistory() {
+            const query = (document.getElementById('history-search').value || '').toLowerCase();
+            const groupFilter = document.getElementById('history-filter-group').value;
+
+            const filtered = fullHistoryList.filter(item => {
+                const matchName = (item.vi_label || '').toLowerCase().includes(query) || 
+                                  (item.prediction || '').toLowerCase().includes(query);
+                const matchGroup = groupFilter === 'ALL' || item.group_name === groupFilter;
+                return matchName && matchGroup;
+            });
+            renderHistoryTable(filtered);
+        }
+
+        function renderHistoryTable(items) {
+            const tbody = document.getElementById('history-tbody');
+            if (!items || items.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#888; padding:20px;">Không tìm thấy bản ghi nào phù hợp.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = items.map(item => `
+                <tr>
+                    <td>
+                        ${item.image_url ? `<img src="${escapeHtml(item.image_url)}" alt="thumb" class="table-thumb">` : '<span>-</span>'}
+                    </td>
+                    <td><small>${escapeHtml(item.timestamp)}</small></td>
+                    <td>
+                        <strong>${escapeHtml(item.vi_label)}</strong>
+                        <br><small class="text-muted">${escapeHtml(item.prediction)}</small>
+                    </td>
+                    <td><span class="badge-group">${escapeHtml(item.group_name)}</span></td>
+                    <td>
+                        <span class="${item.is_uncertain ? 'badge-uncertain' : 'badge-confidence'}">
+                            ${escapeHtml(item.confidence)}
+                        </span>
+                    </td>
+                    <td><small>${escapeHtml(item.source)}</small></td>
+                </tr>
+            `).join('');
+        }
+
+        async function clearScanHistory() {
+            if (!confirm("Bạn có chắc chắn muốn xóa toàn bộ lịch sử phân loại rác không?")) return;
+            try {
+                const res = await fetch('/clear_history', { method: 'POST' });
+                const d = await res.json();
+                if (d.success) {
+                    loadHistoryData();
+                    refreshQuickEcoBadge();
+                } else alert("Lỗi: " + d.error);
+            } catch (e) {
+                alert("Lỗi kết nối server: " + e.message);
+            }
+        }
+
+        // ============================================================
+        // CHỨC NĂNG 5: THỐNG KÊ & BIỂU ĐỒ CHART.JS
+        // ============================================================
+        let myChart = null;
+        const CHART_COLORS = [
+            '#00897b', '#43a047', '#fbc02d', '#fb8c00', '#e53935',
+            '#8e24aa', '#1e88e5', '#3949ab', '#00acc1', '#7cb342'
+        ];
+
+        async function loadDashboardStats() {
+            try {
+                const res = await fetch('/api/stats');
+                const data = await res.json();
+
+                document.getElementById('total-scans').textContent = data.total;
+                if (data.labels && data.labels.length > 0) {
+                    let maxCount = -1;
+                    let topName = '-';
+                    for (let i = 0; i < data.labels.length; i++) {
+                        if (data.counts[i] > maxCount) {
+                            maxCount = data.counts[i];
+                            topName = data.labels[i];
+                        }
+                    }
+                    document.getElementById('top-group').textContent = `${topName} (${maxCount})`;
+                } else {
+                    document.getElementById('top-group').textContent = '-';
+                }
+                renderChart(data.labels, data.counts);
+            } catch (err) {
+                console.error("Lỗi tải stats:", err);
+            }
+        }
+
+        function renderChart(labels, counts) {
+            const ctx = document.getElementById('wasteChart').getContext('2d');
+            const noDataMsg = document.getElementById('no-data-msg');
+            const chartCanvas = document.getElementById('wasteChart');
+
+            if (!labels || labels.length === 0 || counts.every(c => c === 0)) {
+                if (myChart) myChart.destroy();
+                chartCanvas.style.display = 'none';
+                noDataMsg.style.display = 'block';
+                return;
+            }
+
+            chartCanvas.style.display = 'block';
+            noDataMsg.style.display = 'none';
+            if (myChart) myChart.destroy();
+
+            myChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: counts,
+                        backgroundColor: CHART_COLORS.slice(0, labels.length),
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { font: { size: 12 }, padding: 12 } }
+                    }
+                }
+            });
+        }
+
+        // ============================================================
+        // CHỨC NĂNG 6: TÁC ĐỘNG MÔI TRƯỜNG (ECO IMPACT)
+        // ============================================================
+        async function loadEcoImpact() {
+            try {
+                const res = await fetch('/api/eco_impact');
+                const data = await res.json();
+                document.getElementById('eco-co2-val').textContent = `${data.co2_saved_kg} kg`;
+                document.getElementById('eco-bulb-val').textContent = `${data.bulb_hours} giờ`;
+                document.getElementById('eco-tree-val').textContent = `${data.tree_days} ngày`;
+                document.getElementById('sidebar-co2').textContent = data.co2_saved_kg;
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function refreshQuickEcoBadge() {
+            try {
+                const res = await fetch('/api/eco_impact');
+                const data = await res.json();
+                document.getElementById('sidebar-co2').textContent = data.co2_saved_kg;
+            } catch (e) {}
+        }
+
+        // ============================================================
+        // CHỨC NĂNG 7: XỬ LÝ HỎI ĐÁP GEMINI AI
+        // ============================================================
+        function askGeminiQuick(chipEl) {
+            const text = chipEl.textContent.replace(/^[^\w\s]+/, '').trim();
+            document.getElementById('gemini-user-input').value = text;
+            sendGeminiMessage();
+        }
+
+        async function sendGeminiMessage() {
+            const inputEl = document.getElementById('gemini-user-input');
+            const prompt = inputEl.value.trim();
+            if (!prompt) return;
+
+            const chatMessages = document.getElementById('gemini-chat-messages');
+            const apiKey = document.getElementById('gemini-api-key').value.trim();
+
+            // Hiển thị tin nhắn người dùng
+            chatMessages.innerHTML += `
+                <div class="chat-bubble chat-user">
+                    <div class="bubble-content">${escapeHtml(prompt)}</div>
+                    <div class="bubble-avatar">👤</div>
+                </div>
+            `;
+            inputEl.value = '';
+
+            // Hiển thị bóng chat đang trả lời (loading)
+            const loadingId = 'ai-loading-' + Date.now();
+            chatMessages.innerHTML += `
+                <div class="chat-bubble chat-ai" id="${loadingId}">
+                    <div class="bubble-avatar">✨</div>
+                    <div class="bubble-content"><em>Đang suy nghĩ câu trả lời...</em></div>
+                </div>
+            `;
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 45000);
+
+                const res = await fetch('/api/gemini_chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt: prompt, api_key: apiKey }),
+                    signal: controller.signal
+                });
+                clearTimeout(timeoutId);
+
+                const data = await res.json();
+                const loadEl = document.getElementById(loadingId);
+
+                if (!res.ok) {
+                    loadEl.querySelector('.bubble-content').innerHTML = `
+                        <span style="color:#d32f2f;">⚠️ ${escapeHtml(data.error || 'Lỗi khi gọi Gemini API')}</span>
+                        ${!apiKey ? '<br><small>👉 Hãy dán API Key miễn phí từ Google AI Studio vào ô cài đặt phía trên.</small>' : ''}
+                    `;
+                } else {
+                    // Định dạng xuống dòng và in đậm cơ bản
+                    let formatted = escapeHtml(data.reply).replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                    loadEl.querySelector('.bubble-content').innerHTML = formatted;
+                }
+            } catch (err) {
+                const loadEl = document.getElementById(loadingId);
+                if (loadEl) {
+                    let errMsg = err.name === 'AbortError' 
+                        ? 'Yêu cầu bị quá thời gian chờ (Timeout). Vui lòng thử lại.' 
+                        : 'Không thể kết nối đến máy chủ Flask (Failed to fetch). Vui lòng kiểm tra xem cửa sổ chạy lệnh Flask có bị tắt hoặc gián đoạn không.';
+                    loadEl.querySelector('.bubble-content').innerHTML = `
+                        <span style="color:#d32f2f;">⚠️ Lỗi kết nối: ${escapeHtml(errMsg)}</span>
+                        <br><small style="color:#666;">👉 Gợi ý: Hãy bấm F5 tải lại trang web hoặc kiểm tra terminal đang chạy Flask.</small>
+                    `;
+                }
+            }
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            refreshQuickEcoBadge();
+        });
+    </script>
+</body>
+</html>
