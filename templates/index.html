@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI WASTE CLASSIFICATION - Hệ thống phân loại rác thông minh</title>
+    <title>HỆ THỐNG NHẬN DIỆN RÁC THẢI - AI</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <!-- Thư viện Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -90,7 +90,7 @@
         <main class="main-panel">
             <header class="main-header">
                 <div class="header-titles">
-                    <h1>♻️ AI WASTE CLASSIFICATION</h1>
+                    <h1>♻️ HỆ THỐNG NHẬN DIỆN RÁC THẢI</h1>
                     <p class="subtitle">Nhận diện <strong>16 loại rác thải chuyên sâu</strong> &bull; Ngưỡng tin cậy: <strong>{{ threshold | int }}%</strong></p>
                 </div>
             </header>
@@ -905,7 +905,7 @@
 
             try {
                 const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 45000);
+                const timeoutId = setTimeout(() => controller.abort(), 60000);
 
                 const res = await fetch('/api/gemini_chat', {
                     method: 'POST',
@@ -919,9 +919,11 @@
                 const loadEl = document.getElementById(loadingId);
 
                 if (!res.ok) {
+                    const errText = data.error || 'Lỗi khi gọi Gemini API';
+                    const showKeyHint = !apiKey && errText.includes('API Key');
                     loadEl.querySelector('.bubble-content').innerHTML = `
-                        <span style="color:#d32f2f;">⚠️ ${escapeHtml(data.error || 'Lỗi khi gọi Gemini API')}</span>
-                        ${!apiKey ? '<br><small>👉 Hãy dán API Key miễn phí từ Google AI Studio vào ô cài đặt phía trên.</small>' : ''}
+                        <span style="color:#d32f2f;">⚠️ ${escapeHtml(errText)}</span>
+                        ${showKeyHint ? '<br><small>👉 Hãy dán API Key miễn phí từ Google AI Studio vào ô cài đặt phía trên.</small>' : ''}
                     `;
                 } else {
                     // Định dạng xuống dòng và in đậm cơ bản

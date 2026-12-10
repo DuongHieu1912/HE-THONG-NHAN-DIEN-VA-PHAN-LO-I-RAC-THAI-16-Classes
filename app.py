@@ -690,7 +690,7 @@ def gemini_chat():
         }
 
         try:
-            resp = requests.post(url, json=payload, timeout=12)
+            resp = requests.post(url, json=payload, timeout=(5, 25))
             res_json = resp.json()
 
             if resp.status_code == 200:
@@ -700,6 +700,10 @@ def gemini_chat():
                     return jsonify({"reply": reply_text})
             else:
                 last_error = res_json.get("error", {}).get("message", last_error)
+        except requests.exceptions.Timeout:
+            last_error = "Kết nối tới Google Gemini bị quá thời gian chờ (Timeout). Vui lòng thử lại sau vài giây."
+        except requests.exceptions.RequestException as e:
+            last_error = f"Lỗi kết nối mạng tới Google Gemini: {str(e)}"
         except Exception as e:
             last_error = str(e)
 
